@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GoldSight AI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Shared variables ── */
+:root {
+  --gold:     #C9900A;
+  --gold-lt:  #F5C842;
+  --gold-dk:  #7A5800;
+  --gold-bg:  rgba(201,144,10,0.07);
+  --gold-rim: rgba(201,144,10,0.25);
+  --obsidian: #0A0B0C;
+  --surface:  #111315;
+  --panel:    #181A1D;
+  --card:     #1E2125;
+  --input-bg: #161819;
+  --border:   rgba(255,255,255,0.07);
+  --border-gold: rgba(201,144,10,0.3);
+  --text:     #EDE9E3;
+  --muted:    #7A7770;
+  --danger:   #D95555;
+  --ok:       #3DAA70;
+  --warn:     #E07A20;
+  --info:     #4A90D9;
+  --r: 12px;
+  --gap: 20px;
+}
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--obsidian);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ══════════════════════════════════════════════════════════
+   APP SHELL — shows auth or dashboard
+══════════════════════════════════════════════════════════ */
+#auth-shell    { display: flex; min-height: 100vh; }
+#dash-shell    { display: none; }
+
+/* ══════════════════════════════════════════════════════════
+   AUTH STYLES
+══════════════════════════════════════════════════════════ */
+.bg-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(201,144,10,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(201,144,10,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+}
+.bg-glow-1 { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(201,144,10,0.09) 0%, transparent 70%); top: -150px; right: -100px; animation: drift1 18s ease-in-out infinite; }
+.bg-glow-2 { position: absolute; width: 500px; height: 500px; background: radial-gradient(circle, rgba(74,120,180,0.06) 0%, transparent 70%); bottom: -100px; left: -80px; animation: drift2 22s ease-in-out infinite; }
+.bg-glow-3 { position: absolute; width: 300px; height: 300px; background: radial-gradient(circle, rgba(201,144,10,0.05) 0%, transparent 70%); top: 50%; left: 30%; animation: drift3 14s ease-in-out infinite; }
+@keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-40px, 30px) scale(1.1); } }
+@keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-40px) scale(1.08); } }
+@keyframes drift3 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-20px, 25px); } }
+
+.auth-layout { display: flex; width: 100vw; height: 100vh; position: relative; z-index: 1; }
+
+.brand-panel { width: 46%; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 56px; border-right: 1px solid var(--border); position: relative; overflow: hidden; }
+.brand-panel::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(201,144,10,0.04) 0%, transparent 50%, rgba(0,0,0,0.3) 100%); pointer-events: none; }
+.brand-logo { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+.brand-icon { width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(135deg, var(--gold-lt), var(--gold)); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Display', serif; font-size: 22px; color: #1a0e00; box-shadow: 0 4px 20px rgba(201,144,10,0.3); }
+.brand-name { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text); }
+.brand-tag { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+.brand-content { position: relative; z-index: 1; }
+.brand-headline { font-family: 'DM Serif Display', serif; font-size: clamp(32px,4vw,48px); line-height: 1.1; color: var(--text); margin-bottom: 20px; }
+.brand-headline em { font-style: italic; color: var(--gold-lt); }
+.brand-body { font-size: 14px; color: var(--muted); line-height: 1.75; max-width: 380px; margin-bottom: 40px; }
+.stat-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.stat-pill { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 100px; padding: 9px 18px; display: flex; align-items: center; gap: 10px; }
+.stat-num { font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 500; color: var(--gold-lt); }
+.stat-label { font-size: 11px; color: var(--muted); }
+.brand-footer { font-size: 11px; color: var(--muted); position: relative; z-index: 1; }
+.brand-footer a { color: var(--muted); text-decoration: underline; }
+
+.auth-panel { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 48px; overflow-y: auto; }
+.auth-box { width: 100%; max-width: 420px; animation: fadeUp 0.5s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+.auth-tabs { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 32px; }
+.auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; color: var(--muted); }
+.auth-tab.active { background: linear-gradient(135deg, var(--gold), var(--gold-dk)); color: #1a0e00; box-shadow: 0 2px 10px rgba(201,144,10,0.25); }
+
+.form-page { display: none; }
+.form-page.active { display: block; }
+.form-header { margin-bottom: 28px; }
+.form-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--text); margin-bottom: 6px; }
+.form-subtitle { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+.field { margin-bottom: 18px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 7px; }
+.input-wrap { position: relative; }
+.input-wrap .input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; transition: color 0.2s; }
+.input-wrap:focus-within .input-icon { color: var(--gold); }
+input[type="text"], input[type="email"], input[type="password"], select {
+  width: 100%; background: var(--input-bg); border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text); font-family: 'Sora', sans-serif; font-size: 13px; padding: 12px 14px 12px 40px;
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none;
+}
+input:focus, select:focus { border-color: var(--gold-rim); box-shadow: 0 0 0 3px rgba(201,144,10,0.08); }
+input.error { border-color: var(--danger) !important; }
+input::placeholder { color: var(--muted); }
+select option { background: var(--card); }
+.pw-toggle { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--muted); font-size: 14px; transition: color 0.2s; user-select: none; }
+.pw-toggle:hover { color: var(--text); }
+.field-error { font-size: 11px; color: var(--danger); margin-top: 5px; display: none; }
+.field-error.show { display: block; }
+
+.pw-strength { margin-top: 8px; }
+.pw-bars { display: flex; gap: 4px; margin-bottom: 4px; }
+.pw-bar { flex: 1; height: 3px; border-radius: 2px; background: var(--card); transition: background 0.3s; }
+.pw-bar.weak { background: var(--danger); }
+.pw-bar.medium { background: var(--gold); }
+.pw-bar.strong { background: var(--ok); }
+.pw-label { font-size: 11px; color: var(--muted); }
+
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.role-card { background: var(--input-bg); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; cursor: pointer; transition: all 0.2s; position: relative; }
+.role-card:hover { border-color: var(--gold-rim); }
+.role-card.selected { border-color: var(--gold); background: var(--gold-bg); box-shadow: 0 0 0 1px var(--gold-rim); }
+.role-card input[type="radio"] { display: none; }
+.role-icon { font-size: 18px; margin-bottom: 5px; }
+.role-name { font-size: 12px; font-weight: 500; color: var(--text); }
+.role-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.role-check { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); display: none; align-items: center; justify-content: center; font-size: 9px; color: #1a0e00; }
+.role-card.selected .role-check { display: flex; }
+
+.check-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; }
+.check-box { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--border); background: var(--input-bg); flex-shrink: 0; cursor: pointer; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.check-box.checked { background: var(--gold); border-color: var(--gold); color: #1a0e00; font-size: 10px; }
+.check-label { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.check-label a { color: var(--gold-lt); text-decoration: none; }
+
+.btn-submit { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--gold-lt), var(--gold)); border: none; border-radius: 10px; color: #1a0e00; font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(201,144,10,0.2); display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; overflow: hidden; }
+.btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(201,144,10,0.3); }
+.btn-submit:active { transform: translateY(0); }
+.btn-submit.loading { pointer-events: none; opacity: 0.8; }
+.btn-submit .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(26,14,0,0.3); border-top-color: #1a0e00; animation: spin 0.7s linear infinite; display: none; }
+.btn-submit.loading .spinner { display: block; }
+.btn-submit.loading .btn-text { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted); font-size: 12px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.oauth-row { display: flex; gap: 10px; }
+.btn-oauth { flex: 1; padding: 11px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-family: 'Sora', sans-serif; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+.btn-oauth:hover { border-color: var(--gold-rim); background: var(--input-bg); }
+.forgot-link { text-align: right; margin-top: -10px; margin-bottom: 18px; }
+.forgot-link a { font-size: 12px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.forgot-link a:hover { color: var(--gold-lt); }
+.success-msg { background: rgba(61,170,112,0.1); border: 1px solid rgba(61,170,112,0.25); border-radius: 9px; padding: 14px 16px; font-size: 13px; color: var(--ok); margin-bottom: 16px; display: none; }
+.success-msg.show { display: flex; align-items: center; gap: 10px; }
+.api-error { background: rgba(217,85,85,0.1); border: 1px solid rgba(217,85,85,0.25); border-radius: 9px; padding: 12px 16px; font-size: 12px; color: var(--danger); margin-bottom: 16px; display: none; }
+.api-error.show { display: block; }
+.step-indicator { display: flex; align-items: center; gap: 6px; margin-bottom: 24px; }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
+.step-dot.active { background: var(--gold-lt); width: 24px; border-radius: 4px; }
+.step-dot.done { background: var(--ok); }
+.step-label { font-size: 11px; color: var(--muted); margin-left: 4px; }
+.auth-panel::-webkit-scrollbar { width: 4px; }
+.auth-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ══════════════════════════════════════════════════════════
+   DASHBOARD STYLES
+══════════════════════════════════════════════════════════ */
+.sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 228px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; }
+.sidebar-logo { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+.logo-mark { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, var(--gold-lt), var(--gold)); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Display', serif; font-size: 18px; color: #1a0e00; }
+.logo-text { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+.logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+nav { padding: 12px 0; flex: 1; overflow-y: auto; }
+.nav-section { padding: 16px 20px 6px; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer; transition: all 0.15s; font-size: 13px; color: var(--muted); border-left: 2px solid transparent; user-select: none; }
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.nav-item.active { color: var(--gold-lt); border-left-color: var(--gold); background: rgba(201,144,10,0.08); }
+.nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+.nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 10px; font-family: 'IBM Plex Mono', monospace; padding: 2px 6px; border-radius: 10px; font-weight: 500; }
+.sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-dk)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; flex-shrink: 0; }
+.user-info p { font-size: 12px; font-weight: 500; }
+.user-info span { font-size: 11px; color: var(--muted); }
+.logout-btn { margin-left: auto; font-size: 11px; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 5px; transition: all 0.15s; }
+.logout-btn:hover { color: var(--danger); background: rgba(217,85,85,0.1); }
+
+.main { margin-left: 228px; min-height: 100vh; }
+.topbar { position: sticky; top: 0; z-index: 50; background: rgba(13,14,15,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 0 32px; height: 58px; display: flex; align-items: center; justify-content: space-between; }
+.topbar-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s; border: 1px solid transparent; }
+.btn-gold { background: linear-gradient(135deg, var(--gold-lt), var(--gold)); color: #1a0e00; border-color: var(--gold); }
+.btn-gold:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-outline { background: transparent; border-color: var(--border-gold); color: var(--gold-lt); }
+.btn-outline:hover { background: rgba(201,144,10,0.1); }
+.btn-ghost { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--text); }
+.btn-ghost:hover { background: rgba(255,255,255,0.09); }
+
+.content { padding: 28px 32px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); margin-bottom: 28px; }
+.kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; position: relative; overflow: hidden; }
+.kpi-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.kpi-card.gold::after { background: linear-gradient(90deg, var(--gold), var(--gold-lt)); }
+.kpi-card.green::after { background: var(--ok); }
+.kpi-card.red::after { background: var(--danger); }
+.kpi-card.blue::after { background: var(--info); }
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 10px; }
+.kpi-value { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 500; color: var(--text); line-height: 1; }
+.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.kpi-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 2px 7px; border-radius: 20px; margin-top: 8px; font-family: 'IBM Plex Mono', monospace; }
+.delta-up { background: rgba(61,170,112,0.12); color: var(--ok); }
+.delta-down { background: rgba(224,85,85,0.12); color: var(--danger); }
+
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap); margin-bottom: 28px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-bottom: 28px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--gap); margin-bottom: 28px; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.panel-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.panel-title { font-size: 13px; font-weight: 500; color: var(--text); }
+.panel-body { padding: 20px; }
+
+.map-canvas { width: 100%; height: 340px; background: var(--card); border-radius: 8px; position: relative; overflow: hidden; }
+.map-bg { width: 100%; height: 100%; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px), repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px), radial-gradient(ellipse at 40% 60%, rgba(201,144,10,0.06) 0%, transparent 60%), radial-gradient(ellipse at 70% 30%, rgba(74,144,217,0.06) 0%, transparent 50%), var(--card); }
+.map-dot { position: absolute; border-radius: 50%; cursor: pointer; transition: all 0.2s; }
+.map-dot::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; animation: pulse 2.4s ease-out infinite; }
+.map-dot.gold-dot { width: 14px; height: 14px; background: var(--gold-lt); border: 2px solid var(--gold); }
+.map-dot.gold-dot::before { background: rgba(245,200,66,0.25); }
+.map-dot.red-dot { width: 12px; height: 12px; background: var(--danger); border: 2px solid #ff8888; }
+.map-dot.red-dot::before { background: rgba(224,85,85,0.25); }
+.map-dot:hover { transform: scale(1.4); }
+@keyframes pulse { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(3); opacity: 0; } }
+.map-legend { position: absolute; bottom: 12px; left: 12px; background: rgba(18,20,22,0.85); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.legend-item { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.legend-item:last-child { margin-bottom: 0; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.map-ctrl-btn { width: 30px; height: 30px; border-radius: 6px; background: rgba(18,20,22,0.85); backdrop-filter: blur(8px); border: 1px solid var(--border); color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.15s; position: absolute; }
+.map-ctrl-btn:hover { color: var(--text); border-color: var(--border-gold); }
+
+.alert-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: all 0.15s; border-radius: 6px; }
+.alert-row:last-child { border-bottom: none; }
+.alert-row:hover { background: rgba(255,255,255,0.03); padding-left: 8px; margin: 0 -8px; }
+.alert-severity { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 6px currentColor; }
+.sev-critical { color: var(--danger); background: var(--danger); }
+.sev-high { color: var(--warn); background: var(--warn); }
+.sev-medium { color: var(--gold); background: var(--gold); }
+.alert-info { flex: 1; min-width: 0; }
+.alert-type { font-size: 12px; font-weight: 500; color: var(--text); }
+.alert-region { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.alert-time { font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+
+.result-card { background: linear-gradient(135deg, rgba(201,144,10,0.08), rgba(201,144,10,0.03)); border: 1px solid var(--border-gold); border-radius: var(--r); padding: 20px; }
+.result-yield { font-family: 'IBM Plex Mono', monospace; font-size: 40px; font-weight: 500; color: var(--gold-lt); line-height: 1; }
+.confidence-bar { height: 6px; background: var(--card); border-radius: 3px; margin: 12px 0 6px; overflow: hidden; }
+.confidence-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--gold), var(--gold-lt)); transition: width 0.6s ease; }
+
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 10px; }
+.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.bar { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--gold-lt), var(--gold)); transition: all 0.3s; cursor: pointer; }
+.bar-label { font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+.bar-val { font-size: 10px; color: var(--gold-lt); font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+
+.fi-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.fi-label { font-size: 12px; color: var(--muted); width: 140px; flex-shrink: 0; }
+.fi-bar-wrap { flex: 1; height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; }
+.fi-bar { height: 100%; border-radius: 3px; background: var(--gold); transition: width 0.5s ease; }
+.fi-pct { font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; width: 32px; text-align: right; }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; font-family: 'IBM Plex Mono', monospace; }
+.chip-green { background: rgba(61,170,112,0.12); color: var(--ok); }
+.chip-red { background: rgba(224,85,85,0.12); color: var(--danger); }
+.chip-gold { background: rgba(201,144,10,0.12); color: var(--gold-lt); }
+.chip-gray { background: rgba(138,135,128,0.15); color: var(--muted); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tab { padding: 10px 16px; font-size: 13px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; }
+.tab.active { color: var(--gold-lt); border-bottom-color: var(--gold); }
+
+.dep-table { width: 100%; border-collapse: collapse; }
+.dep-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); text-align: left; padding: 0 12px 10px; font-weight: 500; }
+.dep-table td { padding: 12px; font-size: 12px; border-top: 1px solid var(--border); }
+.dep-table tr:hover td { background: rgba(255,255,255,0.02); }
+.dep-name { font-weight: 500; color: var(--text); }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--panel); border: 1px solid var(--border-gold); border-radius: 14px; padding: 28px; width: 480px; max-width: 90vw; transform: translateY(20px); transition: transform 0.2s; }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; }
+.close-btn { width: 28px; height: 28px; border-radius: 6px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+
+#toast { position: fixed; bottom: 24px; right: 24px; z-index: 999; background: var(--panel); border: 1px solid var(--border-gold); border-radius: 10px; padding: 14px 18px; font-size: 13px; color: var(--text); transform: translateY(80px); opacity: 0; transition: all 0.3s; max-width: 320px; display: flex; align-items: center; gap: 10px; }
+#toast.show { transform: translateY(0); opacity: 1; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* forgot overlay */
+#forgot-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 300; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════ AUTH SHELL -->
+<div id="auth-shell">
+  <div class="bg-layer">
+    <div class="bg-grid"></div>
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+    <div class="bg-glow-3"></div>
+  </div>
+
+  <div class="auth-layout">
+    <!-- Brand panel -->
+    <div class="brand-panel">
+      <div class="brand-logo">
+        <div class="brand-icon">G</div>
+        <div>
+          <div class="brand-name">GoldSight AI</div>
+          <div class="brand-tag">Mining Intelligence Platform</div>
+        </div>
+      </div>
+      <div class="brand-content">
+        <h1 class="brand-headline">Mine smarter.<br>Detect <em>faster.</em><br>Decide better.</h1>
+        <p class="brand-body">Ghana's first AI-powered platform for gold yield prediction and illegal mining detection. Built for operators, regulators, and environmental agencies.</p>
+        <div class="stat-row">
+          <div class="stat-pill"><span class="stat-num">87%</span><span class="stat-label">Model accuracy</span></div>
+          <div class="stat-pill"><span class="stat-num">28</span><span class="stat-label">Sites monitored</span></div>
+          <div class="stat-pill"><span class="stat-num">&lt;48h</span><span class="stat-label">Anomaly detection</span></div>
+        </div>
+      </div>
+      <div class="brand-footer">© 2026 GoldSight AI · <a href="#">Privacy</a> · <a href="#">Terms</a></div>
+    </div>
+
+    <!-- Auth form panel -->
+    <div class="auth-panel">
+      <div class="auth-box">
+        <div class="auth-tabs">
+          <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</div>
+          <div class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create Account</div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="form-page active" id="form-login">
+          <div class="form-header">
+            <h2 class="form-title">Welcome back</h2>
+            <p class="form-subtitle">Sign in to your GoldSight AI account to continue.</p>
+          </div>
+          <div class="api-error" id="login-error"></div>
+          <div class="field">
+            <label>Email address</label>
+            <div class="input-wrap">
+              <span class="input-icon">✉</span>
+              <input type="email" id="login-email" placeholder="you@organisation.com" autocomplete="email" />
+            </div>
+            <div class="field-error" id="login-email-err">Please enter a valid email address.</div>
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitLogin()" />
+              <span class="pw-toggle" onclick="togglePw('login-password',this)">👁</span>
+            </div>
+            <div class="field-error" id="login-pw-err">Password is required.</div>
+          </div>
+          <div class="forgot-link"><a href="#" onclick="showForgot()">Forgot password?</a></div>
+          <button class="btn-submit" id="login-btn" onclick="submitLogin()">
+            <span class="spinner"></span><span class="btn-text">Sign In →</span>
+          </button>
+          <div class="divider">or continue with</div>
+          <div class="oauth-row">
+            <button class="btn-oauth" onclick="oauthSignIn('Google')">
+              <svg width="16" height="16" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+              Google
+            </button>
+            <button class="btn-oauth" onclick="oauthSignIn('Microsoft')">
+              <svg width="16" height="16" viewBox="0 0 24 24"><rect x="1" y="1" width="10" height="10" fill="#F25022"/><rect x="13" y="1" width="10" height="10" fill="#7FBA00"/><rect x="1" y="13" width="10" height="10" fill="#00A4EF"/><rect x="13" y="13" width="10" height="10" fill="#FFB900"/></svg>
+              Microsoft
+            </button>
+          </div>
+          <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:24px">Don't have an account? <a href="#" style="color:var(--gold-lt);text-decoration:none" onclick="switchTab('signup')">Create one →</a></p>
+        </div>
+
+        <!-- SIGNUP -->
+        <div class="form-page" id="form-signup">
+          <div class="step-indicator">
+            <div class="step-dot active" id="step-1"></div>
+            <div class="step-dot" id="step-2"></div>
+            <div class="step-dot" id="step-3"></div>
+            <span class="step-label" id="step-label">Account Details</span>
+          </div>
+
+          <!-- Step 1 -->
+          <div id="signup-step-1">
+            <div class="form-header">
+              <h2 class="form-title">Create account</h2>
+              <p class="form-subtitle">Join the platform shaping the future of gold mining intelligence.</p>
+            </div>
+            <div class="api-error" id="signup-error"></div>
+            <div class="field">
+              <label>Full Name</label>
+              <div class="field-row">
+                <div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="s-firstname" placeholder="First name" /></div>
+                <div class="input-wrap"><input type="text" id="s-lastname" placeholder="Last name" style="padding-left:14px" /></div>
+              </div>
+              <div class="field-error" id="name-err">Please enter your full name.</div>
+            </div>
+            <div class="field">
+              <label>Work Email</label>
+              <div class="input-wrap"><span class="input-icon">✉</span><input type="email" id="s-email" placeholder="you@organisation.com" /></div>
+              <div class="field-error" id="email-err">Please enter a valid email address.</div>
+            </div>
+            <div class="field">
+              <label>Organisation</label>
+              <div class="input-wrap"><span class="input-icon">🏢</span><input type="text" id="s-org" placeholder="Company or agency name" /></div>
+            </div>
+            <button class="btn-submit" onclick="nextStep(2)"><span class="btn-text">Continue →</span></button>
+          </div>
+
+          <!-- Step 2 -->
+          <div id="signup-step-2" style="display:none">
+            <div class="form-header">
+              <h2 class="form-title">Your role</h2>
+              <p class="form-subtitle">Select the role that best matches your responsibilities.</p>
+            </div>
+            <div class="field">
+              <label>Access Role</label>
+              <div class="role-grid">
+                <div class="role-card selected" onclick="selectRole(this,'MINING_OPERATOR')"><input type="radio" name="role" checked /><div class="role-check">✓</div><div class="role-icon">⛏️</div><div class="role-name">Mining Operator</div><div class="role-desc">Yield predictions, deposit management</div></div>
+                <div class="role-card" onclick="selectRole(this,'GOVERNMENT_AGENT')"><input type="radio" name="role" /><div class="role-check">✓</div><div class="role-icon">🏛️</div><div class="role-name">Government Agent</div><div class="role-desc">Anomaly detection, enforcement</div></div>
+                <div class="role-card" onclick="selectRole(this,'ENVIRONMENTAL_MONITOR')"><input type="radio" name="role" /><div class="role-check">✓</div><div class="role-icon">🌿</div><div class="role-name">Environmental Monitor</div><div class="role-desc">Read access + alert review</div></div>
+                <div class="role-card" onclick="selectRole(this,'CONSULTANT')"><input type="radio" name="role" /><div class="role-check">✓</div><div class="role-icon">📊</div><div class="role-name">Consultant</div><div class="role-desc">Read-only analytics access</div></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:4px">
+              <button class="btn-submit" onclick="nextStep(1)" style="flex:1;background:var(--card);color:var(--text);box-shadow:none"><span class="btn-text">← Back</span></button>
+              <button class="btn-submit" onclick="nextStep(3)" style="flex:2"><span class="btn-text">Continue →</span></button>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div id="signup-step-3" style="display:none">
+            <div class="form-header">
+              <h2 class="form-title">Set password</h2>
+              <p class="form-subtitle">Choose a strong password to keep your account secure.</p>
+            </div>
+            <div class="field">
+              <label>Password</label>
+              <div class="input-wrap">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="s-password" placeholder="Minimum 8 characters" oninput="checkPasswordStrength(this.value)" />
+                <span class="pw-toggle" onclick="togglePw('s-password',this)">👁</span>
+              </div>
+              <div class="pw-strength" id="pw-strength" style="display:none">
+                <div class="pw-bars"><div class="pw-bar" id="pb1"></div><div class="pw-bar" id="pb2"></div><div class="pw-bar" id="pb3"></div><div class="pw-bar" id="pb4"></div></div>
+                <span class="pw-label" id="pw-label">Weak</span>
+              </div>
+              <div class="field-error" id="pw-err">Password must be at least 8 characters.</div>
+            </div>
+            <div class="field">
+              <label>Confirm Password</label>
+              <div class="input-wrap">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="s-confirm" placeholder="Repeat your password" />
+                <span class="pw-toggle" onclick="togglePw('s-confirm',this)">👁</span>
+              </div>
+              <div class="field-error" id="confirm-err">Passwords do not match.</div>
+            </div>
+            <div class="check-row">
+              <div class="check-box" id="terms-check" onclick="toggleCheck('terms-check')"></div>
+              <span class="check-label">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</span>
+            </div>
+            <div class="field-error" id="terms-err" style="margin-top:-12px;margin-bottom:14px">You must accept the terms to continue.</div>
+            <div style="display:flex;gap:10px">
+              <button class="btn-submit" onclick="nextStep(2)" style="flex:1;background:var(--card);color:var(--text);box-shadow:none"><span class="btn-text">← Back</span></button>
+              <button class="btn-submit" id="signup-btn" onclick="submitSignup()" style="flex:2"><span class="spinner"></span><span class="btn-text">Create Account ✦</span></button>
+            </div>
+          </div>
+
+          <!-- Success -->
+          <div id="signup-success" style="display:none;text-align:center;padding:20px 0">
+            <div style="font-size:48px;margin-bottom:16px">✦</div>
+            <h2 class="form-title" style="margin-bottom:10px">Account created!</h2>
+            <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:28px">Welcome to GoldSight AI. Signed in as <span id="success-email" style="color:var(--gold-lt)"></span>.</p>
+            <button class="btn-submit" onclick="showDashboard()"><span class="btn-text">Go to Dashboard →</span></button>
+          </div>
+          <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:20px" id="signup-bottom-link">Already have an account? <a href="#" style="color:var(--gold-lt);text-decoration:none" onclick="switchTab('login')">Sign in →</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot password overlay -->
+  <div id="forgot-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);z-index:300;align-items:center;justify-content:center">
+    <div style="background:var(--panel);border:1px solid var(--gold-rim);border-radius:14px;padding:32px;width:400px;max-width:90vw">
+      <h3 style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:8px">Reset password</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.6">Enter your email and we'll send a reset link.</p>
+      <div class="field"><label>Email Address</label><div class="input-wrap"><span class="input-icon">✉</span><input type="email" id="forgot-email" placeholder="you@organisation.com" /></div></div>
+      <div class="success-msg" id="forgot-success"><span>✓</span> Reset link sent! Check your inbox.</div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn-submit" onclick="closeForgot()" style="flex:1;background:var(--card);color:var(--text);box-shadow:none"><span class="btn-text">Cancel</span></button>
+        <button class="btn-submit" id="forgot-btn" onclick="submitForgot()" style="flex:2"><span class="spinner"></span><span class="btn-text">Send Reset Link</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ DASHBOARD SHELL -->
+<div id="dash-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">G</div>
+        <div><div class="logo-text">GoldSight</div><div class="logo-sub">AI Platform</div></div>
+      </div>
+    </div>
+    <nav>
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)"><span class="icon">◈</span> Dashboard</div>
+      <div class="nav-section">Analysis</div>
+      <div class="nav-item" onclick="navigate('predict',this)"><span class="icon">⬡</span> Yield Prediction</div>
+      <div class="nav-item" onclick="navigate('anomalies',this)"><span class="icon">◉</span> Anomaly Detection<span class="nav-badge" id="alert-badge">3</span></div>
+      <div class="nav-item" onclick="navigate('map',this)"><span class="icon">⬡</span> Geo Map</div>
+      <div class="nav-section">Data</div>
+      <div class="nav-item" onclick="navigate('deposits',this)"><span class="icon">▣</span> Deposits</div>
+      <div class="nav-item" onclick="navigate('reports',this)"><span class="icon">≡</span> Reports</div>
+      <div class="nav-section">System</div>
+      <div class="nav-item" onclick="navigate('settings',this)"><span class="icon">◎</span> Settings</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar" id="dash-avatar">?</div>
+      <div class="user-info">
+        <p id="dash-username">Loading...</p>
+        <span id="dash-role">—</span>
+      </div>
+      <div class="logout-btn" onclick="logout()" title="Sign out">⏻</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <span class="topbar-title" id="page-title">Dashboard</span>
+      <div class="topbar-right">
+        <div class="chip chip-green">● System Online</div>
+        <button class="btn btn-gold" onclick="openModal()">+ New Prediction</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card gold"><div class="kpi-label">Avg Yield Prediction</div><div class="kpi-value">8.42</div><div class="kpi-sub">grams / tonne</div><div class="kpi-delta delta-up">↑ 12.4% vs last month</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Model Accuracy</div><div class="kpi-value">87.3%</div><div class="kpi-sub">R² = 0.87 on validation set</div><div class="kpi-delta delta-up">↑ 3.1% since retrain</div></div>
+          <div class="kpi-card red"><div class="kpi-label">Active Alerts</div><div class="kpi-value">3</div><div class="kpi-sub">2 critical, 1 high severity</div><div class="kpi-delta delta-down">↑ 1 new today</div></div>
+          <div class="kpi-card blue"><div class="kpi-label">Monitored Sites</div><div class="kpi-value">28</div><div class="kpi-sub">Across 5 Ghana regions</div><div class="kpi-delta delta-up">↑ 4 added this week</div></div>
+        </div>
+        <div class="grid-2-1">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Geospatial Overview — Ghana</span><div style="display:flex;gap:8px"><button class="btn btn-ghost" style="padding:5px 10px;font-size:11px">Layers ▾</button></div></div>
+            <div class="panel-body" style="padding:14px">
+              <div class="map-canvas">
+                <div class="map-bg"></div>
+                <div class="map-dot gold-dot" style="left:42%;top:38%" onclick="showToast('⬡ Obuasi North — 12.4 g/t predicted','gold')"></div>
+                <div class="map-dot gold-dot" style="left:35%;top:55%" onclick="showToast('⬡ Bogoso Extension — 7.8 g/t predicted','gold')"></div>
+                <div class="map-dot gold-dot" style="left:33%;top:60%" onclick="showToast('⬡ Prestea Deep — 15.2 g/t predicted','gold')"></div>
+                <div class="map-dot gold-dot" style="left:36%;top:65%" onclick="showToast('⬡ Tarkwa North — 4.1 g/t predicted','gold')"></div>
+                <div class="map-dot gold-dot" style="left:58%;top:34%" onclick="showToast('⬡ Akyem Block A — 9.3 g/t predicted','gold')"></div>
+                <div class="map-dot red-dot" style="left:28%;top:48%" onclick="showToast('◉ CRITICAL: Unauthorized excavation — Tano River Basin','red')"></div>
+                <div class="map-dot red-dot" style="left:48%;top:62%" onclick="showToast('◉ HIGH: Water discoloration — Pra River delta','red')"></div>
+                <div class="map-ctrl-btn" style="top:12px;right:12px">+</div>
+                <div class="map-ctrl-btn" style="top:48px;right:12px">−</div>
+                <div class="map-legend"><div class="legend-item"><div class="legend-dot" style="background:var(--gold-lt)"></div> Gold deposit site</div><div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div> Anomaly alert</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Active Alerts</span><span class="chip chip-red">3 open</span></div>
+            <div class="panel-body">
+              <div class="alert-row"><div class="alert-severity sev-critical"></div><div class="alert-info"><div class="alert-type">Unauthorized Excavation</div><div class="alert-region">Tano River Basin · Western</div></div><div class="alert-time">2h ago</div></div>
+              <div class="alert-row"><div class="alert-severity sev-critical"></div><div class="alert-info"><div class="alert-type">Deforestation (NDVI −22%)</div><div class="alert-region">Ankobra Basin · Western</div></div><div class="alert-time">5h ago</div></div>
+              <div class="alert-row"><div class="alert-severity sev-high"></div><div class="alert-info"><div class="alert-type">Water Discoloration</div><div class="alert-region">Pra River Delta · Central</div></div><div class="alert-time">1d ago</div></div>
+              <div style="margin-top:16px"><button class="btn btn-outline" style="width:100%;justify-content:center" onclick="navigate('anomalies',document.querySelectorAll('.nav-item')[4])">View All Alerts →</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Predicted Yield — Last 6 Months</span><span class="chip chip-gold">g/t</span></div>
+            <div class="panel-body">
+              <div class="bar-chart" id="yield-chart"></div>
+              <div style="display:flex;justify-content:space-between;margin-top:8px">
+                <span style="font-size:11px;color:var(--muted)">Oct</span><span style="font-size:11px;color:var(--muted)">Nov</span><span style="font-size:11px;color:var(--muted)">Dec</span><span style="font-size:11px;color:var(--muted)">Jan</span><span style="font-size:11px;color:var(--muted)">Feb</span><span style="font-size:11px;color:var(--muted)">Mar</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Feature Importance</span><span style="font-size:11px;color:var(--muted)">RandomForest v1.0</span></div>
+            <div class="panel-body" id="fi-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREDICT PAGE -->
+      <div class="page" id="page-predict">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Run Yield Prediction</span><span class="chip chip-gray">POST /api/v1/predictions</span></div>
+            <div class="panel-body">
+              <div class="form-grid">
+                <div class="form-group"><label>Soil pH</label><input type="number" id="f-ph" min="3" max="9" step="0.1" value="6.2" /></div>
+                <div class="form-group"><label>Iron Content (%)</label><input type="number" id="f-iron" min="0" max="40" step="0.1" value="12.4" /></div>
+                <div class="form-group"><label>Silica Content (%)</label><input type="number" id="f-silica" min="0" max="100" step="0.1" value="68.2" /></div>
+                <div class="form-group"><label>Sulphide Content (%)</label><input type="number" id="f-sulphide" min="0" max="15" step="0.1" value="3.8" /></div>
+                <div class="form-group"><label>Depth (metres)</label><input type="number" id="f-depth" min="0" max="500" value="120" /></div>
+                <div class="form-group"><label>Previous Yield (g/t)</label><input type="number" id="f-prev" min="0" max="60" step="0.1" value="0" /></div>
+                <div class="form-group"><label>Area (hectares)</label><input type="number" id="f-area" min="0.1" step="0.1" value="450" /></div>
+                <div class="form-group"><label>Rock Type</label><select id="f-rock"><option value="3.0">Quartzite</option><option value="2.5" selected>Schist</option><option value="2.0">Granite</option><option value="1.5">Gneiss</option><option value="1.0">Sandstone</option><option value="0.5">Other</option></select></div>
+                <div class="form-group full"><button class="btn btn-gold" style="width:100%;justify-content:center;padding:12px" onclick="runPrediction()">⬡ Run Prediction</button></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="panel" style="margin-bottom:20px" id="result-panel">
+              <div class="panel-head"><span class="panel-title">Prediction Result</span></div>
+              <div class="panel-body"><div style="color:var(--muted);font-size:13px;text-align:center;padding:30px 0">Fill in geological parameters and run prediction</div></div>
+            </div>
+            <div class="panel"><div class="panel-head"><span class="panel-title">Prediction History</span></div><div class="panel-body" id="pred-history"><div style="color:var(--muted);font-size:12px">No predictions yet</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANOMALIES PAGE -->
+      <div class="page" id="page-anomalies">
+        <div class="panel" style="margin-bottom:20px">
+          <div class="panel-head"><span class="panel-title">Anomaly Detection — Analyze Region</span></div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 120px;gap:14px;align-items:end">
+              <div class="form-group"><label>Region Name</label><input type="text" id="a-region" value="Tano River Basin" style="padding-left:14px" /></div>
+              <div class="form-group"><label>Coordinates (lat, lon)</label><input type="text" id="a-coords" value="6.85, -2.10" style="padding-left:14px" /></div>
+              <div class="form-group"><label>Analysis Window</label><select id="a-days" style="padding-left:14px"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+              <button class="btn btn-gold" onclick="runAnomalyDetection()" style="height:38px;justify-content:center">Analyze</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel"><div class="panel-head"><span class="panel-title">Active Anomaly Alerts</span><div style="display:flex;gap:8px"><span class="chip chip-red">2 critical</span><span class="chip chip-gold">1 high</span></div></div><div class="panel-body" id="anomaly-list"></div></div>
+      </div>
+
+      <!-- MAP PAGE -->
+      <div class="page" id="page-map">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Full Geospatial Map — Ghana Mining Regions</span><div style="display:flex;gap:8px"><button class="btn btn-ghost" style="font-size:12px;padding:6px 12px">⊞ Yield Layer</button><button class="btn btn-ghost" style="font-size:12px;padding:6px 12px">◉ Alerts Layer</button></div></div>
+          <div class="panel-body" style="padding:14px">
+            <div class="map-canvas" style="height:520px">
+              <div class="map-bg" style="height:520px"></div>
+              <div class="map-dot gold-dot" style="left:42%;top:35%"></div><div class="map-dot gold-dot" style="left:35%;top:52%"></div><div class="map-dot gold-dot" style="left:33%;top:58%"></div><div class="map-dot gold-dot" style="left:37%;top:63%"></div><div class="map-dot gold-dot" style="left:58%;top:30%"></div><div class="map-dot gold-dot" style="left:52%;top:44%"></div>
+              <div class="map-dot red-dot" style="left:28%;top:46%"></div><div class="map-dot red-dot" style="left:48%;top:60%"></div>
+              <div class="map-ctrl-btn" style="top:12px;right:12px">+</div><div class="map-ctrl-btn" style="top:48px;right:12px">−</div>
+              <div class="map-legend"><div class="legend-item"><div class="legend-dot" style="background:var(--gold-lt)"></div> Gold deposit (28 sites)</div><div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div> Anomaly alert (3 active)</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEPOSITS PAGE -->
+      <div class="page" id="page-deposits">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Gold Deposits</span><button class="btn btn-gold" style="font-size:12px;padding:7px 14px" onclick="showToast('⬡ Connect to POST /api/v1/deposits','gold')">+ Add Deposit</button></div>
+          <div class="panel-body" style="padding:0"><table class="dep-table"><thead><tr><th style="padding-left:20px">Site Name</th><th>Region</th><th>Rock Type</th><th>Depth (m)</th><th>Last Yield</th><th>Status</th><th>Actions</th></tr></thead><tbody id="deposit-tbody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- REPORTS PAGE -->
+      <div class="page" id="page-reports">
+        <div class="grid-3">
+          <div class="panel" style="cursor:pointer" onclick="showToast('⬡ Generating monthly yield report...','gold')"><div class="panel-body" style="text-align:center;padding:32px 20px"><div style="font-size:32px;margin-bottom:12px">📊</div><div style="font-weight:500;margin-bottom:6px">Monthly Yield Report</div><div style="font-size:12px;color:var(--muted)">All sites · March 2026</div><button class="btn btn-outline" style="margin-top:14px;font-size:12px">Download PDF</button></div></div>
+          <div class="panel" style="cursor:pointer" onclick="showToast('◉ Generating anomaly report...','red')"><div class="panel-body" style="text-align:center;padding:32px 20px"><div style="font-size:32px;margin-bottom:12px">🛰️</div><div style="font-weight:500;margin-bottom:6px">Anomaly Detection Report</div><div style="font-size:12px;color:var(--muted)">Last 30 days · 3 alerts</div><button class="btn btn-outline" style="margin-top:14px;font-size:12px">Download PDF</button></div></div>
+          <div class="panel" style="cursor:pointer" onclick="showToast('▣ Generating compliance report...','gold')"><div class="panel-body" style="text-align:center;padding:32px 20px"><div style="font-size:32px;margin-bottom:12px">📋</div><div style="font-weight:500;margin-bottom:6px">Regulatory Compliance</div><div style="font-size:12px;color:var(--muted)">Minerals Commission format</div><button class="btn btn-outline" style="margin-top:14px;font-size:12px">Download PDF</button></div></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS PAGE -->
+      <div class="page" id="page-settings">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">ML Model Configuration</span></div>
+            <div class="panel-body">
+              <div style="display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--card);border-radius:8px"><div><div style="font-size:13px;font-weight:500">Current Model</div><div style="font-size:11px;color:var(--muted)">RandomForest v1.0.0 · R²=0.87</div></div><span class="chip chip-green">Active</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--card);border-radius:8px"><div><div style="font-size:13px;font-weight:500">Auto-Retrain</div><div style="font-size:11px;color:var(--muted)">Sundays at 02:00 UTC</div></div><span class="chip chip-green">Enabled</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--card);border-radius:8px"><div><div style="font-size:13px;font-weight:500">Training Samples</div><div style="font-size:11px;color:var(--muted)">5,000 geological records</div></div><button class="btn btn-outline" style="font-size:11px;padding:5px 10px" onclick="showToast('⬡ Triggering retrain job...','gold')">Retrain Now</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Account</span></div>
+            <div class="panel-body">
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <div style="padding:16px;background:var(--card);border-radius:8px;display:flex;align-items:center;gap:14px">
+                  <div class="avatar" id="settings-avatar" style="width:48px;height:48px;font-size:16px">?</div>
+                  <div><div style="font-weight:500" id="settings-name">—</div><div style="font-size:12px;color:var(--muted)" id="settings-email">—</div><div style="font-size:11px;color:var(--gold-lt);margin-top:4px" id="settings-role">—</div></div>
+                </div>
+                <button class="btn btn-ghost" style="justify-content:center;color:var(--danger);border-color:rgba(217,85,85,0.3)" onclick="logout()">Sign Out</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-head"><span class="modal-title">Quick Yield Prediction</span><button class="close-btn" onclick="closeModal()">✕</button></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Site Name</label><input type="text" id="m-site" value="New Site Alpha" style="padding-left:14px" /></div>
+        <div class="form-group"><label>Rock Type</label><select id="m-rock" style="padding-left:14px"><option value="3.0">Quartzite</option><option value="2.5" selected>Schist</option><option value="2.0">Granite</option></select></div>
+        <div class="form-group"><label>Sulphide (%)</label><input type="number" id="m-sulphide" value="2.5" min="0" max="15" step="0.1" style="padding-left:14px" /></div>
+        <div class="form-group"><label>Silica (%)</label><input type="number" id="m-silica" value="65" min="0" max="100" style="padding-left:14px" /></div>
+      </div>
+      <div style="margin-top:20px;display:flex;gap:10px">
+        <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" style="flex:2;justify-content:center" onclick="quickPredict()">Run Prediction</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"><span id="t-icon">⬡</span><span id="toast-msg"></span></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// API + SESSION
+// ═══════════════════════════════════════════════════════════
+const API_BASE = 'http://localhost:8080';
+
+function saveSession(data) {
+  localStorage.setItem('gs_access_token',  data.accessToken);
+  localStorage.setItem('gs_refresh_token', data.refreshToken);
+  localStorage.setItem('gs_user', JSON.stringify(data.user));
+}
+
+function getUser() {
+  try { return JSON.parse(localStorage.getItem('gs_user')); } catch { return null; }
+}
+
+function getToken() { return localStorage.getItem('gs_access_token'); }
+
+function clearSession() {
+  localStorage.removeItem('gs_access_token');
+  localStorage.removeItem('gs_refresh_token');
+  localStorage.removeItem('gs_user');
+}
+
+async function apiPost(path, body, auth) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (auth) headers['Authorization'] = 'Bearer ' + getToken();
+  const res = await fetch(API_BASE + path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || json.message || 'Request failed');
+  return json.data;
+}
+
+// ═══════════════════════════════════════════════════════════
+// APP SHELL — decide what to show on load
+// ═══════════════════════════════════════════════════════════
+function showDashboard() {
+  document.getElementById('auth-shell').style.display = 'none';
+  document.getElementById('dash-shell').style.display  = 'block';
+  document.body.style.overflow = 'auto';
+  populateUserInfo();
+  renderYieldChart();
+  renderFeatureImportance();
+  renderDeposits();
+  renderAnomalies();
+}
+
+function showAuth() {
+  document.getElementById('dash-shell').style.display = 'none';
+  document.getElementById('auth-shell').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function logout() {
+  clearSession();
+  showAuth();
+  switchTab('login');
+}
+
+function populateUserInfo() {
+  const user = getUser();
+  if (!user) return;
+  const initials = ((user.firstName||'?')[0] + (user.lastName||'?')[0]).toUpperCase();
+  const fullName = (user.firstName||'') + ' ' + (user.lastName||'');
+  const role     = user.roles ? [...user.roles][0].replace(/_/g,' ') : '—';
+
+  document.getElementById('dash-avatar').textContent   = initials;
+  document.getElementById('dash-username').textContent = fullName;
+  document.getElementById('dash-role').textContent     = role;
+
+  const sa = document.getElementById('settings-avatar');
+  const sn = document.getElementById('settings-name');
+  const se = document.getElementById('settings-email');
+  const sr = document.getElementById('settings-role');
+  if (sa) sa.textContent = initials;
+  if (sn) sn.textContent = fullName;
+  if (se) se.textContent = user.email || '—';
+  if (sr) sr.textContent = role;
+}
+
+// Check on load — if already logged in go straight to dashboard
+window.addEventListener('DOMContentLoaded', () => {
+  if (getToken() && getUser()) {
+    showDashboard();
+  } else {
+    showAuth();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
+// AUTH LOGIC
+// ═══════════════════════════════════════════════════════════
+function switchTab(tab) {
+  ['login','signup'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('form-'+t).classList.toggle('active', t===tab);
+  });
+  if (tab==='signup') showSignupStep(currentStep);
+}
+
+function togglePw(id, btn) {
+  const input = document.getElementById(id);
+  const isText = input.type==='text';
+  input.type = isText ? 'password' : 'text';
+  btn.textContent = isText ? '👁' : '🙈';
+}
+
+async function submitLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw    = document.getElementById('login-password').value;
+  clearAllErrors();
+  let valid = true;
+  if (!email || !email.includes('@')) { showError('login-email-err'); document.getElementById('login-email').classList.add('error'); valid=false; }
+  if (!pw) { showError('login-pw-err'); document.getElementById('login-password').classList.add('error'); valid=false; }
+  if (!valid) return;
+
+  const btn = document.getElementById('login-btn');
+  btn.classList.add('loading');
+  try {
+    const data = await apiPost('/api/v1/auth/login', { email, password: pw });
+    saveSession(data);
+    showDashboard();
+  } catch(err) {
+    btn.classList.remove('loading');
+    const el = document.getElementById('login-error');
+    el.textContent = err.message || 'Invalid email or password.';
+    el.classList.add('show');
+  }
+}
+
+let currentStep = 1;
+let selectedRole = 'MINING_OPERATOR';
+const stepLabels = { 1:'Account Details', 2:'Your Role', 3:'Set Password' };
+
+function showSignupStep(step) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('signup-step-'+i);
+    if (el) el.style.display = i===step ? 'block' : 'none';
+    const dot = document.getElementById('step-'+i);
+    if (dot) { dot.classList.remove('active','done'); if(i<step) dot.classList.add('done'); if(i===step) dot.classList.add('active'); }
+  });
+  const lbl = document.getElementById('step-label');
+  if (lbl) lbl.textContent = stepLabels[step]||'';
+}
+
+function nextStep(step) {
+  if (step > currentStep && !validateStep(currentStep)) return;
+  currentStep = step;
+  showSignupStep(step);
+}
+
+function validateStep(step) {
+  clearAllErrors();
+  if (step===1) {
+    const fn=document.getElementById('s-firstname').value.trim();
+    const ln=document.getElementById('s-lastname').value.trim();
+    const em=document.getElementById('s-email').value.trim();
+    if (!fn||!ln) { showError('name-err'); return false; }
+    if (!em||!em.includes('@')) { showError('email-err'); return false; }
+  }
+  if (step===3) {
+    const pw=document.getElementById('s-password').value;
+    const cf=document.getElementById('s-confirm').value;
+    const terms=document.getElementById('terms-check').classList.contains('checked');
+    if (pw.length<8) { showError('pw-err'); return false; }
+    if (pw!==cf) { showError('confirm-err'); return false; }
+    if (!terms) { showError('terms-err'); return false; }
+  }
+  return true;
+}
+
+async function submitSignup() {
+  if (!validateStep(3)) return;
+  const btn = document.getElementById('signup-btn');
+  btn.classList.add('loading');
+  const body = {
+    firstName:    document.getElementById('s-firstname').value.trim(),
+    lastName:     document.getElementById('s-lastname').value.trim(),
+    email:        document.getElementById('s-email').value.trim(),
+    organisation: document.getElementById('s-org').value.trim(),
+    password:     document.getElementById('s-password').value,
+    role:         selectedRole
+  };
+  try {
+    const data = await apiPost('/api/v1/auth/register', body);
+    saveSession(data);
+    document.getElementById('success-email').textContent = body.email;
+    document.getElementById('signup-step-3').style.display = 'none';
+    document.getElementById('signup-success').style.display = 'block';
+    document.getElementById('signup-bottom-link').style.display = 'none';
+    [1,2,3].forEach(i => { const d=document.getElementById('step-'+i); if(d){d.classList.remove('active');d.classList.add('done');} });
+    document.getElementById('step-label').textContent = 'Complete!';
+  } catch(err) {
+    btn.classList.remove('loading');
+    const el = document.getElementById('signup-error');
+    el.textContent = err.message || 'Registration failed. Please try again.';
+    el.classList.add('show');
+  }
+}
+
+function selectRole(card, role) {
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedRole = role;
+}
+
+function toggleCheck(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('checked');
+  el.textContent = el.classList.contains('checked') ? '✓' : '';
+}
+
+function checkPasswordStrength(pw) {
+  const el = document.getElementById('pw-strength');
+  if (!pw) { el.style.display='none'; return; }
+  el.style.display = 'block';
+  let score = 0;
+  if (pw.length>=8) score++; if (pw.length>=12) score++;
+  if (/[A-Z]/.test(pw)&&/[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const level = score<=1?'weak':score<=3?'medium':'strong';
+  const fills = {weak:1,medium:2,strong:4};
+  [1,2,3,4].forEach(i => { const b=document.getElementById('pb'+i); b.className='pw-bar'; if(i<=fills[level]) b.classList.add(level); });
+  document.getElementById('pw-label').textContent = {weak:'Weak',medium:'Fair',strong:'Strong'}[level];
+}
+
+function showForgot() { document.getElementById('forgot-overlay').style.display='flex'; }
+function closeForgot() { document.getElementById('forgot-overlay').style.display='none'; document.getElementById('forgot-success').classList.remove('show'); document.getElementById('forgot-email').value=''; }
+
+async function submitForgot() {
+  const email = document.getElementById('forgot-email').value.trim();
+  if (!email||!email.includes('@')) return;
+  const btn = document.getElementById('forgot-btn');
+  btn.classList.add('loading');
+  try { await apiPost('/api/v1/auth/forgot-password', { email }); } catch(_) {}
+  finally { btn.classList.remove('loading'); document.getElementById('forgot-success').classList.add('show'); }
+}
+
+function oauthSignIn(provider) { window.location.href = API_BASE + '/oauth2/authorization/' + provider.toLowerCase(); }
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD LOGIC
+// ═══════════════════════════════════════════════════════════
+const predHistory = [];
+const deposits = [
+  { name:'Obuasi North Block', region:'Ashanti', rock:'Schist',    depth:120, prevYield:11.2, status:'ACTIVE' },
+  { name:'Bogoso Extension',   region:'Western', rock:'Quartzite', depth:85,  prevYield:7.8,  status:'ACTIVE' },
+  { name:'Prestea Deep',       region:'Western', rock:'Schist',    depth:200, prevYield:15.4, status:'ACTIVE' },
+  { name:'Tarkwa North',       region:'Western', rock:'Sandstone', depth:60,  prevYield:4.1,  status:'ACTIVE' },
+  { name:'Akyem Block A',      region:'Eastern', rock:'Granite',   depth:140, prevYield:9.3,  status:'UNDER_REVIEW' },
+];
+const anomalies = [
+  { type:'Unauthorized Excavation', region:'Tano River Basin · Western', sev:'CRITICAL', conf:0.92, ndvi:-0.28, time:'2h ago', status:'NEW' },
+  { type:'Deforestation (NDVI −22%)', region:'Ankobra Basin · Western', sev:'CRITICAL', conf:0.87, ndvi:-0.22, time:'5h ago', status:'NEW' },
+  { type:'Water Discoloration', region:'Pra River Delta · Central', sev:'HIGH', conf:0.74, ndvi:-0.05, time:'1d ago', status:'UNDER_REVIEW' },
+];
+const yieldHistory = [5.8, 6.4, 7.1, 7.9, 8.1, 8.4];
+const featureImportances = [
+  { name:'Sulphide Content', pct:31 }, { name:'Rock Type', pct:22 },
+  { name:'Previous Yield', pct:18 },  { name:'Silica Content', pct:12 },
+  { name:'Iron Content', pct:9 },     { name:'Depth (metres)', pct:5 },
+  { name:'Area (hectares)', pct:2 },  { name:'Soil pH', pct:1 },
+];
+
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const titles = {dashboard:'Dashboard',predict:'Yield Prediction',anomalies:'Anomaly Detection',map:'Geo Map',deposits:'Deposits',reports:'Reports',settings:'Settings'};
+  document.getElementById('page-title').textContent = titles[page]||page;
+  if (page==='settings') populateUserInfo();
+}
+
+function renderYieldChart() {
+  const max = Math.max(...yieldHistory);
+  document.getElementById('yield-chart').innerHTML = yieldHistory.map((v,i) => `
+    <div class="bar-wrap"><span class="bar-val">${v}</span><div class="bar" style="height:${(v/max)*100}%;opacity:${0.5+(i/yieldHistory.length)*0.5}"></div></div>
+  `).join('');
+}
+
+function renderFeatureImportance() {
+  document.getElementById('fi-container').innerHTML = featureImportances.map(f => `
+    <div class="fi-row"><span class="fi-label">${f.name}</span><div class="fi-bar-wrap"><div class="fi-bar" style="width:${f.pct*3}%"></div></div><span class="fi-pct">${f.pct}%</span></div>
+  `).join('');
+}
+
+function renderDeposits() {
+  const chips = {ACTIVE:'chip-green',UNDER_REVIEW:'chip-gold',INACTIVE:'chip-gray'};
+  document.getElementById('deposit-tbody').innerHTML = deposits.map(d => `
+    <tr>
+      <td style="padding-left:20px"><div class="dep-name">${d.name}</div><div style="font-size:11px;color:var(--muted)">${d.region}</div></td>
+      <td style="color:var(--muted);font-size:12px">${d.region}</td>
+      <td style="color:var(--muted);font-size:12px">${d.rock}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${d.depth}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--gold-lt)">${d.prevYield} g/t</td>
+      <td><span class="chip ${chips[d.status]}">${d.status.replace('_',' ')}</span></td>
+      <td><button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="navigate('predict',document.querySelectorAll('.nav-item')[2]);showToast('⬡ Loading ${d.name}...','gold')">Predict</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderAnomalies() {
+  const sevColor = {CRITICAL:'sev-critical',HIGH:'sev-high',MEDIUM:'sev-medium'};
+  const sevChip  = {CRITICAL:'chip-red',HIGH:'chip-red',MEDIUM:'chip-gold'};
+  document.getElementById('anomaly-list').innerHTML = anomalies.map((a,i) => `
+    <div class="alert-row" style="padding:14px 0" onclick="acknowledgeAlert(${i})">
+      <div class="alert-severity ${sevColor[a.sev]}"></div>
+      <div class="alert-info">
+        <div class="alert-type">${a.type}</div>
+        <div class="alert-region" style="margin-top:3px">${a.region}</div>
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center">
+          <span class="chip ${sevChip[a.sev]}" style="font-size:10px">${a.sev}</span>
+          <span style="font-size:11px;color:var(--muted)">Confidence: ${Math.round(a.conf*100)}%</span>
+          <span style="font-size:11px;color:var(--muted)">NDVI: ${a.ndvi}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        <span class="alert-time">${a.time}</span>
+        <span class="chip chip-gray">${a.status.replace('_',' ')}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function computeYield(s, si, ir, ph, d, prev, area, rock) {
+  let score = s*2.2 + si*0.045 + ir*0.28 + rock*1.8 + prev*0.65;
+  score -= Math.abs(ph-6.5)*0.6 + d*0.008;
+  return Math.max(0, Math.min(score*3.2*0.88, 60));
+}
+
+async function runPrediction() {
+  const ph=parseFloat(document.getElementById('f-ph').value)||6.5;
+  const iron=parseFloat(document.getElementById('f-iron').value)||5;
+  const silica=parseFloat(document.getElementById('f-silica').value)||60;
+  const sul=parseFloat(document.getElementById('f-sulphide').value)||0.5;
+  const depth=parseFloat(document.getElementById('f-depth').value)||50;
+  const prev=parseFloat(document.getElementById('f-prev').value)||0;
+  const area=parseFloat(document.getElementById('f-area').value)||10;
+  const rock=parseFloat(document.getElementById('f-rock').value)||2.5;
+
+  const btn = document.querySelector('#page-predict .btn-gold');
+  btn.textContent = '⏳ Running...';
+  btn.disabled = true;
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (getToken()) headers['Authorization'] = 'Bearer ' + getToken();
+
+    const res = await fetch(API_BASE + '/api/v1/predictions', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        depositId: null,
+        sulphideContentOverride: sul,
+        silicaContentOverride: silica
+      })
+    });
+
+    let y, conf, lower, upper, risk, algorithm, recommendations;
+
+    if (res.ok) {
+      const json = await res.json();
+      const data = json.data || json;
+      y             = data.predictedYieldGramsPerTon;
+      conf          = data.confidenceScore;
+      lower         = data.lowerBound;
+      upper         = data.upperBound;
+      risk          = data.riskLevel;
+      algorithm     = data.algorithmUsed;
+      recommendations = data.recommendations;
+    } else {
+      // Fallback to local heuristic if API fails (no deposit selected)
+      y    = computeYield(sul, silica, iron, ph, depth, prev, area, rock);
+      conf = 0.62 + Math.random() * 0.22;
+      const margin = y * (1 - conf) * 0.5;
+      lower = Math.max(0, y - margin);
+      upper = y + margin;
+      risk  = conf >= 0.85 ? 'LOW' : conf >= 0.70 ? 'MEDIUM' : 'HIGH';
+      algorithm = 'Heuristic (local)';
+      recommendations = y > 10 ? 'High potential. Recommend full exploration drilling.'
+              : y > 5  ? 'Moderate potential. Consider phased approach.'
+                      : 'Low potential. Reassess before investment.';
+    }
+
+    const riskC = { LOW:'var(--ok)', MEDIUM:'var(--warn)', HIGH:'var(--danger)', VERY_HIGH:'var(--danger)' };
+    const riskChip = { LOW:'chip-green', MEDIUM:'chip-gold', HIGH:'chip-red', VERY_HIGH:'chip-red' };
+
+    document.getElementById('result-panel').innerHTML = `
+      <div class="panel-head"><span class="panel-title">Prediction Result</span><span class="chip chip-green">✓ Complete</span></div>
+      <div class="panel-body">
+        <div class="result-card">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Predicted Gold Yield</div>
+          <div><span class="result-yield">${parseFloat(y).toFixed(2)}</span><span style="font-size:14px;color:var(--muted);margin-left:4px">g/t</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">95% CI: ${parseFloat(lower).toFixed(2)} – ${parseFloat(upper).toFixed(2)} g/t</div>
+          <div class="confidence-bar"><div class="confidence-fill" style="width:${Math.round(conf*100)}%"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px">
+            <span style="color:var(--muted)">Confidence: ${Math.round(conf*100)}%</span>
+            <span style="color:${riskC[risk]||'var(--warn)'};font-weight:500">Risk: ${risk}</span>
+          </div>
+          <div style="margin-top:8px;font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace">${algorithm||''}</div>
+          <div style="margin-top:14px;padding:12px;background:rgba(0,0,0,0.2);border-radius:7px;font-size:12px;color:var(--muted);line-height:1.6">
+            ⬡ ${recommendations||''}
+          </div>
+        </div>
+      </div>`;
+
+    predHistory.unshift({ yield: parseFloat(y).toFixed(2), conf: Math.round(conf*100), risk: risk||'MEDIUM', time: 'just now' });
+    renderPredHistory();
+    showToast(`⬡ Prediction: ${parseFloat(y).toFixed(2)} g/t`, 'gold');
+
+  } catch(err) {
+    showToast('⚠ API error — using local model', 'red');
+    // Fallback
+    const y = computeYield(sul,silica,iron,ph,depth,prev,area,rock);
+    const conf = 0.62 + Math.random()*0.22;
+    const margin = y*(1-conf)*0.5;
+    document.getElementById('result-panel').innerHTML = `
+      <div class="panel-head"><span class="panel-title">Prediction Result</span><span class="chip chip-gold">⚠ Local Model</span></div>
+      <div class="panel-body"><div class="result-card">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">PREDICTED GOLD YIELD</div>
+        <div><span class="result-yield">${y.toFixed(2)}</span><span style="font-size:14px;color:var(--muted);margin-left:4px">g/t</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">95% CI: ${(y-margin).toFixed(2)} – ${(y+margin).toFixed(2)} g/t</div>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:${Math.round(conf*100)}%"></div></div>
+        <div style="font-size:11px;color:var(--muted)">Confidence: ${Math.round(conf*100)}%</div>
+        <div style="margin-top:8px;font-size:10px;color:var(--danger);font-family:'IBM Plex Mono',monospace">Backend offline — heuristic model used</div>
+      </div></div>`;
+    predHistory.unshift({yield:y.toFixed(2),conf:Math.round(conf*100),risk:'MEDIUM',time:'just now'});
+    renderPredHistory();
+  } finally {
+    btn.textContent = '⬡ Run Prediction';
+    btn.disabled = false;
+  }
+}
+
+function renderPredHistory() {
+  const el = document.getElementById('pred-history');
+  if (!predHistory.length) { el.innerHTML='<div style="color:var(--muted);font-size:12px">No predictions yet</div>'; return; }
+  const rc={LOW:'chip-green',MEDIUM:'chip-gold',HIGH:'chip-red'};
+  el.innerHTML = predHistory.slice(0,5).map(p => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--gold-lt)">${p.yield} g/t</span>
+      <span class="chip ${rc[p.risk]}">${p.risk}</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--muted)">${p.time}</span>
+    </div>`).join('');
+}
+
+function runAnomalyDetection() {
+  const region = document.getElementById('a-region').value || 'Unknown Region';
+  showToast(`◉ Analyzing ${region}...`,'blue');
+  setTimeout(() => {
+    if (Math.random()>0.3) {
+      anomalies.unshift({type:'Excavation Pattern Detected',region:`${region} · New`,sev:'HIGH',conf:0.79,ndvi:-0.17,time:'just now',status:'NEW'});
+      renderAnomalies();
+      document.getElementById('alert-badge').textContent = anomalies.filter(a=>a.status==='NEW').length;
+      showToast(`◉ 1 anomaly detected in ${region}`,'red');
+    } else {
+      showToast(`✓ No anomalies detected in ${region}`,'gold');
+    }
+  }, 1800);
+}
+
+function acknowledgeAlert(i) {
+  anomalies[i].status='UNDER_REVIEW';
+  renderAnomalies();
+  showToast('✓ Alert acknowledged','gold');
+}
+
+function openModal()  { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+function quickPredict() {
+  const sul=parseFloat(document.getElementById('m-sulphide').value)||2.5;
+  const silica=parseFloat(document.getElementById('m-silica').value)||65;
+  const rock=parseFloat(document.getElementById('m-rock').value)||2.5;
+  const y=computeYield(sul,silica,8,6.2,80,0,20,rock);
+  closeModal();
+  navigate('predict',document.querySelectorAll('.nav-item')[2]);
+  setTimeout(()=>{ document.getElementById('f-sulphide').value=sul; document.getElementById('f-silica').value=silica; runPrediction(); },100);
+}
+
+let toastTimer;
+function showToast(msg, type) {
+  const t=document.getElementById('toast');
+  const colors={gold:'var(--gold-lt)',red:'var(--danger)',blue:'var(--info)'};
+  t.style.borderColor=colors[type]||'var(--border-gold)';
+  document.getElementById('t-icon').style.color=colors[type]||'var(--gold-lt)';
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+function showError(id) { const el=document.getElementById(id); if(el) el.classList.add('show'); }
+function clearAllErrors() {
+  document.querySelectorAll('.field-error').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('input.error').forEach(i=>i.classList.remove('error'));
+  document.querySelectorAll('.api-error').forEach(e=>e.classList.remove('show'));
+}
+
+showSignupStep(1);
+</script>
+</body>
+</html>

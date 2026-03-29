@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "algorithm": "Multivariate OLS Regression",
+  "modelPath": "models/gold_yield_rf_v1.0.0.model",
+  "trainingSamples": 5000,
+  "rmse": 0.1436,
+  "mae": 0.1244,
+  "r2": 0.9972,
+  "meetsAccuracyTarget": true,
+  "trainedAt": "2026-03-29T08:40:08.0146776",
+  "featureNames": [depth, latitude, longitude, rockType, sulfideContent, quartzVeins, weatheringDegree, depth^2, sulfideContent^2, quartzVeins^2, weatheringDegree^2, sulfideContent*quartzVeins, sulfideContent*depth, sulfideContent*weatheringDegree, quartzVeins*depth, quartzVeins*weatheringDegree, depth*weatheringDegree]
+}

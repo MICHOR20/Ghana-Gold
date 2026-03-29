@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/.idea/Ghana Gold.iml" filepath="$PROJECT_DIR$/.idea/Ghana Gold.iml" />
+      <module fileurl="file://$PROJECT_DIR$/goldsight-backend-complete (1)/goldsight/backend/goldsight-backend.iml" filepath="$PROJECT_DIR$/goldsight-backend-complete (1)/goldsight/backend/goldsight-backend.iml" />
+    </modules>
+  </component>
+</project>
